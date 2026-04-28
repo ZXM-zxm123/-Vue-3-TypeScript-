@@ -83,6 +83,10 @@ export const useGameStore = defineStore('game', () => {
     if (!card || card.isFlipped || card.isMatched) return
     if (flippedCards.value.length >= 2) return
     
+    if (flippedCards.value.includes(cardId)) {
+      return
+    }
+    
     card.isFlipped = true
     flippedCards.value.push(cardId)
     
@@ -99,6 +103,13 @@ export const useGameStore = defineStore('game', () => {
     const card2 = cards.value.find(c => c.id === id2)
     
     if (!card1 || !card2) {
+      isChecking.value = false
+      return
+    }
+    
+    if (id1 === id2) {
+      card1.isFlipped = false
+      flippedCards.value = []
       isChecking.value = false
       return
     }
