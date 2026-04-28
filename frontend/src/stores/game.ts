@@ -24,6 +24,7 @@ export const useGameStore = defineStore('game', () => {
   const gameOver = ref(false)
   const currentVocabulary = ref<Vocabulary | null>(null)
   const isChecking = ref(false)
+  const lockBoard = ref(false)
 
   const totalPairs = computed(() => cards.value.length / 2)
   const remainingPairs = computed(() => totalPairs.value - matchedPairs.value)
@@ -74,21 +75,32 @@ export const useGameStore = defineStore('game', () => {
     isPlaying.value = true
     gameOver.value = false
     isChecking.value = false
+    lockBoard.value = false
   }
 
-  function flipCard(cardId: number) {
-    if (!isPlaying.value || gameOver.value || isChecking.value) return
+  async function flipCard(cardId: number) {
+    if (!isPlaying.value || gameOver.value || lockBoard.value) return
     
     const card = cards.value.find(c => c.id === cardId)
     if (!card || card.isFlipped || card.isMatched) return
     if (flippedCards.value.length >= 2) return
     
+    if (flippedCards.value.includes(cardId)) {
+      return
+    }
+    
+    lockBoard.value = true
+    
     card.isFlipped = true
     flippedCards.value.push(cardId)
     
+    await new Promise(resolve => setTimeout(resolve, 600))
+    
     if (flippedCards.value.length === 2) {
       steps.value++
-      checkMatch()
+      await checkMatch()
+    } else {
+      lockBoard.value = false
     }
   }
 
@@ -100,6 +112,15 @@ export const useGameStore = defineStore('game', () => {
     
     if (!card1 || !card2) {
       isChecking.value = false
+      lockBoard.value = false
+      return
+    }
+    
+    if (id1 === id2) {
+      card1.isFlipped = false
+      flippedCards.value = []
+      isChecking.value = false
+      lockBoard.value = false
       return
     }
     
@@ -140,6 +161,7 @@ export const useGameStore = defineStore('game', () => {
     }
     
     isChecking.value = false
+    lockBoard.value = false
   }
 
   function resetGame() {
@@ -170,6 +192,7 @@ export const useGameStore = defineStore('game', () => {
     gameOver,
     currentVocabulary,
     isChecking,
+    lockBoard,
     totalPairs,
     remainingPairs,
     remainingSteps,
